@@ -23,12 +23,13 @@ Create a `.env` file in the project root:
 
 ```
 NOTION_TOKEN=<your Notion integration secret>
-PAGE_ID=<the Notion page ID to ingest>
+PAGE_IDS=<space-separated list of Notion page IDs>
+DATABASE_IDS=<space-separated list of Notion database IDs>
 ```
 
-`NOTION_PAGE_ID` is accepted as an alias for `PAGE_ID`.
+For a single page or database, you can still use `PAGE_ID` / `NOTION_PAGE_ID` and `DATABASE_ID` / `NOTION_DATABASE_ID`. Any combination of `PAGE_IDS` and `DATABASE_IDS` is supported — all pages from all sources are ingested together.
 
-To get a `NOTION_TOKEN`, create an internal integration at https://www.notion.so/my-integrations and share the target page with that integration. The `PAGE_ID` is the 32-char hex segment from the page URL (e.g. `https://www.notion.so/My-Page-1a2b3c4d5e6f...` → `1a2b3c4d5e6f...`).
+To get a `NOTION_TOKEN`, create an internal integration at https://www.notion.so/my-integrations and share each target page and database with that integration. Each ID is the 32-char hex segment from the page/database URL (e.g. `https://www.notion.so/My-Page-1a2b3c4d5e6f...` → `1a2b3c4d5e6f...`).
 
 ## Usage
 
@@ -46,5 +47,5 @@ To get a `NOTION_TOKEN`, create an internal integration at https://www.notion.so
 
 ## How it works
 
-- `ingest.py` calls the Notion Blocks API to extract text (including nested children), chunks it with `RecursiveCharacterTextSplitter`, embeds with `sentence-transformers/all-mpnet-base-v2`, and persists to ChromaDB.
-- `chat.py` retrieves the top 5 similar chunks for each question and prompts `llama3.2` to answer using only that context. If the answer isn't in the context, the model says it doesn't know.
+- `ingest.py` resolves any `DATABASE_IDS` to their member pages via the Notion query API, then calls the Blocks API for each page (plus any direct `PAGE_IDS`) to extract text (including nested children). It chunks the text with `RecursiveCharacterTextSplitter`, embeds with `sentence-transformers/all-mpnet-base-v2`, and persists to ChromaDB. Each chunk's `source` metadata records which page it came from.
+- `chat.py` retrieves the top 8 similar chunks for each question and prompts `llama3.2` to answer using only that context. If the answer isn't in the context, the model says it doesn't know.
