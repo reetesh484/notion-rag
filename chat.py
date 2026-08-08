@@ -41,7 +41,10 @@ def format_docs(docs):
 
 
 # Chain
-retriever = vectorstore.as_retriever(search_type="similarity", search_kwargs={"k": 8})
+retriever = vectorstore.as_retriever(
+    search_type="mmr",
+    search_kwargs={"k": 8, "fetch_k": 25, "lambda_mult": 0.5},
+)
 
 qa_chain = (
     {"context": retriever | format_docs, "question": RunnablePassthrough()}

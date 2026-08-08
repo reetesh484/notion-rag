@@ -48,4 +48,4 @@ To get a `NOTION_TOKEN`, create an internal integration at https://www.notion.so
 ## How it works
 
 - `ingest.py` resolves any `DATABASE_IDS` to their member pages via the Notion query API, then calls the Blocks API for each page (plus any direct `PAGE_IDS`) to extract text (including nested children). It chunks the text with `RecursiveCharacterTextSplitter`, embeds with `sentence-transformers/all-mpnet-base-v2`, and persists to ChromaDB. Each chunk's `source` metadata records which page it came from.
-- `chat.py` retrieves the top 8 similar chunks for each question and prompts `llama3.2` to answer using only that context. If the answer isn't in the context, the model says it doesn't know.
+- `chat.py` retrieves chunks using MMR (`k=8`, `fetch_k=25`, `λ=0.5`) for cross-page diversity, then prompts `llama3.2` to answer using only that context. If the answer isn't in the context, the model says it doesn't know.
